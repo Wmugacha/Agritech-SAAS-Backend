@@ -1,6 +1,6 @@
 # Reverse proxy for every app on the server. Run it from this folder:
 #   docker compose up -d
-# Needs a .env next to this file with ACME_EMAIL, AGRITECH_DOMAIN and NEXUS_DOMAIN.
+# Needs a .env next to this file with ACME_EMAIL, AGRITECH_DOMAIN, NEXUS_DOMAIN and PORTFOLIO_DOMAIN.
 name: caddy
 
 services:

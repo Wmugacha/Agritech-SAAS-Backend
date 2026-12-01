@@ -2,242 +2,278 @@
 
 # Agritech SaaS Backend API
 
-An enterprise-grade, multi-tenant SaaS backend architecture designed for agricultural cooperatives, agribusinesses, and agronomists to manage farm operations, track crop lifecycle timelines, record agronomic interventions, and execute high-performance predictive soil spectroscopy analytics. Built with Python, Django, Django REST Framework, Celery, and Redis, containerized with Docker, and engineered for high availability and enterprise scale.
+A multi-tenant SaaS backend for agricultural cooperatives and agronomists. Organizations manage farms, fields, crop seasons and field activities, and submit soil spectra to get **Soil Organic Matter (SOM)** predictions from a machine-learning model that runs in background workers. Plans and billing run on Stripe, and each plan has a monthly prediction quota.
 
-[**Live Deployment Link**](https://agritech.wilfredmugacha.com/api/docs/) | [**API Documentation (Swagger UI)**](https://agritech.wilfredmugacha.com/api/docs/)
+Built with Python 3.12, Django 4.2, Django REST Framework, Celery, Redis, PostgreSQL and scikit-learn. It runs in Docker behind Caddy with automatic HTTPS.
 
----
-
-## Key Features
-
-### 1. Multi-Tenancy Architecture & RBAC
-
-- **Tenant Isolation:** Enforced at the API layer on every request. Each viewset filters its queryset by the authenticated user's organization, every foreign key in a request body (farm, field, season, owner) is validated against that organization on create and update, and other tenants' records return `404`/`400` exactly like ids that don't exist. Each user belongs to one organization. Isolation is covered by tests in `farms/`, `predictions/` and `samples/`. Note: JWT authentication runs inside DRF, after Django middleware, so `OrganizationMiddleware` only attaches tenant context for session-authenticated requests; views resolve the organization themselves.
-- **Tenant Provisioning Workflow:** Seamless self-service registration (`POST /api/accounts/register/`) and organization instantiation (`POST /api/organizations/create/`) automatically grants workspace `OWNER` privileges and provisions a default `FREE` subscription tier.
-- **Role-Based Access Control (RBAC):** Granular permission enforcement distinguishing workspace `OWNER`, `ORG_ADMIN`, `AGRONOMIST`, and `VIEWER` roles across agronomy and prediction endpoints.
-
-### 2. Machine Learning Soil Spectroscopy & Resampling Pipeline
-
-At the core of the platform is an asynchronous machine learning inference engine that predicts **Soil Organic Matter (SOM)** percentages directly from raw diffuse reflectance infrared Fourier transform spectroscopy (DRIFTS / FTIR) readings.
-
-- **1D Linear Interpolation & Spectral Resampling:** In real-world spectrometer workflows, laboratory instruments output varying wavelength resolutions (from 1,500 to 80,000+ data points). An automated preprocessing engine (`scipy.interpolate.interp1d`) dynamically cleans target columns and resamples arbitrary input spectra to the exact standard 2,380 features ($3999.053 - 600.0723\text{ cm}^{-1}$) required by the production model.
-- **Single & Multi-Row Batch Processing:** Supports single-sample JSON payloads as well as multi-row batch CSV uploads (hundreds of soil samples analyzed in parallel in a single Celery task).
-- **Asynchronous Execution:** Prediction requests offload feature matrices to **Redis**. Celery background workers run Partial Least Squares Regression (PLSR) inference, persisting outputs (`SOM` percentage, sample counts, model version) directly to the tenant's database schema.
-- **High-Performance Query Optimization:** Incorporates global DRF pagination (`PageNumberPagination`) and ORM column deferral (`.defer('spectra')`) to ensure listing hundreds of historical soil jobs completes in under 100ms without memory bloat.
-
-### 3. Farm, Field & Crop Lifecycle Engine
-
-- **Agronomy Hierarchy:** Models organizations $\rightarrow$ farms $\rightarrow$ field blocks with geospatial coordinates (latitude/longitude) and acreage specifications.
-- **Crop Season Timelines:** Tracks multi-season planting schedules, planned harvest windows, and target harvest yields (e.g., Maize and Bean companion farming systems).
-- **Intervention & Activity Logs:** Event-driven logging for agricultural treatments including fertilizer applications (e.g., Urea nitrogen tracking), soil sampling, weeding, and harvesting costs.
-
-### 4. B2B Subscriptions & Stripe Billing Integration
-
-- **Plan Enforcement:** Feature-gated quotas managed at the organization level (`FREE` tier limited to 10 prediction jobs; `PRO` tier with expanded limits).
-- **Checkout Sessions & Webhooks:** Integrated Stripe Checkout workflows with automated signature verification handling `checkout.session.completed`, `customer.subscription.updated`, and `customer.subscription.deleted`.
-- **Local Webhook Testing:** Embedded `stripe-cli` container orchestrates secure, zero-tunnel local event testing.
-
-### 5. High-Scale Benchmark Seeding Engine
-
-- **Bulk Database Seeder:** High-performance custom Django management command (`populate_db`) supporting `--users` (default: 2,000) and `--batch-size` (default: 1,000).
-- Uses optimized `bulk_create` operations across Users, Organizations, Subscriptions, Memberships, Farms, Fields, Seasons, and Prediction Jobs to seed hundreds of thousands of relational records in seconds for load benchmarking.
+**Live API docs (Swagger UI):** [agritech.wilfredmugacha.com/api/docs](https://agritech.wilfredmugacha.com/api/docs/)
 
 ---
 
-## System Architecture & Tech Stack
+## Highlights
+
+- **Multi-tenant by design.** Every query is scoped to the caller's organization. Foreign keys in request bodies are validated against that organization too. Another tenant's records return `404`, exactly like ids that don't exist.
+- **Async ML inference.** Uploads are validated and resampled in the API, then a Celery worker runs the PLS regression model and stores the result.
+- **Quota enforcement that holds under concurrency.** The monthly quota check locks the organization's subscription row (`SELECT ... FOR UPDATE`), so two simultaneous requests can't both take the last prediction.
+- **Stripe billing with verified, idempotent webhooks.** Each Stripe event is processed once, in the same transaction as its effect.
+- **Production basics.** `/healthz` checks the database and Redis, logs are structured JSON, and Sentry catches errors in both web and worker.
+- **Tested.** 115 pytest tests (91% coverage) run in GitHub Actions against real Postgres 16 and Redis 7, together with ruff and a missing-migrations check.
+
+---
+
+## Architecture
 
 ```text
-                           [ Client / Frontend ]
-                                     │ (HTTPS / Bearer JWT)
-                                     ▼
-                             [ AWS EC2 Linux ]
-                                     │
-                             [ Docker Compose ]
-                                     │
-        ┌────────────────────────────┼────────────────────────────┐
-        ▼                            ▼                            ▼
-  [ Web (Gunicorn) ]        [ Celery Worker ]             [ Redis 7 ]
-  Django 4.2 / DRF          Model Inference Task         Broker & Cache
-  Spectral Preprocessing     PLSR SOM Prediction
-        │                            │
-        └────────────────────────────┘
-                      │
-                      ▼
-        [ External Managed PostgreSQL ]
-            Supabase Cloud Database
+                      Client (Swagger UI, scripts, frontend)
+                                      │  HTTPS, Bearer JWT
+                                      ▼
+                     ┌────────────── GCP VPS ─────────────────┐
+                     │  Caddy (TLS via Let's Encrypt)         │
+                     │      │                                 │
+                     │      ▼                                 │
+                     │  Django + DRF (gunicorn)               │
+                     │      │ validate, resample, quota check │
+                     │      │ enqueue job id after commit     │
+                     │      ▼                                 │
+                     │  Redis (Celery broker)                 │
+                     │      │                                 │
+                     │      ▼                                 │
+                     │  Celery worker: PLSR model → SOM       │
+                     └──────┼─────────────────────────────────┘
+                            ▼
+                 PostgreSQL (Supabase, managed)
 ```
 
-- **Backend Framework:** Python 3.8 / 3.11, Django 4.2.27, Django REST Framework (DRF), SimpleJWT
-- **Scientific Computing & ML:** NumPy, Pandas, SciPy (`scipy.interpolate.interp1d`), Scikit-Learn (`PLSRegression`), Joblib
-- **Task Queue & Caching:** Celery 5.x, Redis 7 (Standalone)
-- **Database & ORM:** PostgreSQL (Supabase via `dj-database-url`), Django ORM
-- **Billing & Monetization:** Stripe Python SDK, Stripe CLI
-- **API Documentation:** drf-spectacular (OpenAPI 3.0 / Swagger UI)
-- **Containerization & Cloud:** Docker, Docker Compose, AWS EC2, Gunicorn, WhiteNoise
+- The API saves the job and its standardized spectra in PostgreSQL. It queues only the job id, and only after the transaction commits, so a worker can never pick up a job that isn't saved yet.
+- The worker loads the model once at startup, runs inference and writes the result back to the job.
 
 ---
 
-## API Endpoints Overview
+## Features
 
-| Area                 | Method        | Endpoint                            | Description                                                    |
-| :------------------- | :------------ | :---------------------------------- | :------------------------------------------------------------- |
-| **Auth & Accounts**  | `POST`        | `/api/accounts/register/`           | Register new user; returns profile and JWT tokens              |
-|                      | `POST`        | `/api/auth/login/`                  | Obtain JWT access and refresh tokens                           |
-|                      | `POST`        | `/api/auth/refresh/`                | Refresh JWT access token                                       |
-|                      | `GET`         | `/api/accounts/me/`                 | Inspect authenticated user profile                             |
-| **Organizations**    | `POST`        | `/api/organizations/create/`        | Provision new tenant workspace (grants `OWNER` + `FREE` plan)  |
-|                      | `GET`         | `/api/organizations/my_role/`       | Check active tenant membership role                            |
-| **Agronomy & Farms** | `GET`, `POST` | `/api/agronomy/farms/`              | List and register agricultural farms                           |
-|                      | `GET`, `POST` | `/api/agronomy/fields/`             | Manage geospatial field plots and crop designations            |
-|                      | `GET`, `POST` | `/api/agronomy/seasons/`            | Track crop planting, timelines, and target yield               |
-|                      | `GET`, `POST` | `/api/agronomy/activities/`         | Log agronomic interventions and input costs                    |
-| **Soil Sampling**    | `GET`, `POST` | `/api/samples/`                     | Record field NPK, pH, and soil sample coordinates              |
-| **Predictive ML**    | `POST`        | `/api/predict/`                     | Upload CSV or JSON spectra; triggers async PLSR inference      |
-|                      | `GET`         | `/api/predict/`                     | Paginated history of organization prediction jobs              |
-|                      | `GET`         | `/api/predict/{id}/`                | Fetch status and predicted `SOM` values for a specific job     |
-|                      | `GET`         | `/api/predict/analytics/dashboard/` | Aggregated soil health metrics, average SOM, and status totals |
-| **Subscriptions**    | `POST`        | `/api/subscriptions/checkout/`      | Generate Stripe checkout session for PRO upgrade               |
-|                      | `GET`         | `/api/subscriptions/current/`       | View current tier status and remaining prediction quota        |
-|                      | `POST`        | `/api/subscriptions/webhook/`       | Handle automated Stripe subscription lifecycle events          |
+### Organizations, roles and tenant isolation
+
+- **Self-service onboarding.** `POST /api/accounts/register/` creates a user. `POST /api/organizations/create/` creates their organization, makes them `OWNER` and attaches a `FREE` subscription. Each user belongs to one organization.
+- **Roles:** `OWNER`, `ORG_ADMIN`, `AGRONOMIST` and `VIEWER`.
+  - Reads need any role.
+  - Creates and updates need `AGRONOMIST` or above.
+  - Deletes need an admin.
+  - Viewers see only the farms they own.
+- **Isolation:**
+  - Every viewset filters by the caller's organization.
+  - Every foreign key in a request body (farm, field, season, owner) is checked against that organization on create and update.
+  - Tests in `farms/`, `predictions/` and `samples/` cover it.
+  - JWT authentication runs inside DRF, after Django middleware, so the views resolve the organization themselves rather than relying on `OrganizationMiddleware`.
+
+### Soil spectroscopy predictions
+
+- **Input:**
+  - A JSON array of absorbance values (one sample), or
+  - A CSV upload with one row per sample. A wavelength header row and a `SOM` column are both optional; the `SOM` column is dropped.
+- **Resampling.** Spectrometers output different numbers of wavelengths. The API resamples every sample to the **2,380 features** the model expects (3999.053 to 600.0723 cm⁻¹), using linear interpolation (`scipy.interpolate.interp1d`).
+- **Batches:**
+  - A CSV upload is one job.
+  - The worker predicts all its rows in one vectorized model call.
+  - It stores one SOM value per row, as a list.
+- **Reliability:**
+  - Database errors in the worker are retried 3 times with exponential backoff.
+  - Tasks have soft and hard time limits.
+  - A job that fails is marked `FAILED` with an error message and `is_billable=False`, so it doesn't count against the quota.
+- **Model versioning:** every job records the `ML_MODEL_VERSION` that produced it.
+- **Listing:** prediction history is paginated, and the large `spectra` column is deferred in list views.
+- **Dashboard:** `GET /api/predict/analytics/dashboard/` returns total and this-month job counts, average SOM and job counts by status.
+
+### Farms, fields and crop seasons
+
+- Farms, then fields (with crop type, area and coordinates), then crop seasons (planting date, expected harvest, target and actual yield), then activities (fertilizer, soil tests, weeding, harvesting, with cost).
+- Full CRUD on each level, with role checks and tenant isolation.
+
+### Subscriptions and billing (Stripe)
+
+- **Plans:** `FREE` allows 10 predictions per calendar month, `PRO` allows 1,000. Only billable jobs count, so failed jobs are refunded.
+- **Checkout:** `POST /api/subscriptions/checkout-session/` returns a Stripe Checkout URL for the PRO plan.
+- **Webhooks:**
+  - `POST /api/subscriptions/webhook/` verifies Stripe's signature.
+  - It handles `checkout.session.completed`, `customer.subscription.updated` and `customer.subscription.deleted`.
+  - It stores each event id, so a retried event isn't applied twice.
+
+### Observability
+
+- **`/healthz`** checks PostgreSQL and Redis. It returns `200` with per-check results, or `503` if either check fails. Docker uses it as the container healthcheck.
+- **Structured JSON logs** (`LOG_FORMAT=json`) from both web and worker.
+- **Sentry** for web and worker errors, enabled when `SENTRY_DSN` is set and never during tests.
 
 ---
 
-## Getting Started (Local Development)
+## API overview
 
-### Prerequisites
+Full, interactive reference: [`/api/docs/`](https://agritech.wilfredmugacha.com/api/docs/) (OpenAPI schema at `/api/schema/`).
 
-- Docker and Docker Compose installed on your host machine.
-- External or local PostgreSQL database (e.g. Supabase).
-- Stripe account (for billing webhooks).
+| Area | Method | Endpoint | Description |
+| :-- | :-- | :-- | :-- |
+| **Auth** | `POST` | `/api/accounts/register/` | Register; returns the user and JWT tokens |
+| | `POST` | `/api/auth/login/` | Get access and refresh tokens |
+| | `POST` | `/api/auth/refresh/` | Refresh the access token |
+| | `GET` | `/api/accounts/me/` | Current user |
+| **Organizations** | `POST` | `/api/organizations/create/` | Create your organization (you become `OWNER`, plan `FREE`) |
+| | `GET` | `/api/organizations/organization/` | Your organization |
+| **Agronomy** | CRUD | `/api/agronomy/farms/` | Farms (with their fields nested) |
+| | CRUD | `/api/agronomy/fields/` | Field plots |
+| | CRUD | `/api/agronomy/seasons/` | Crop seasons |
+| | CRUD | `/api/agronomy/activities/` | Farm activities and costs |
+| **Soil samples** | CRUD | `/api/samples/soil-samples/` | pH, NPK and location of lab soil samples |
+| **Predictions** | `POST` | `/api/predict/` | Submit JSON spectra or a CSV file; returns a `PENDING` job |
+| | `GET` | `/api/predict/` | Paginated job history |
+| | `GET` | `/api/predict/{id}/` | One job's status and results |
+| | `GET` | `/api/predict/analytics/dashboard/` | Organization statistics |
+| **Subscriptions** | `GET` | `/api/subscriptions/me/` | Current plan, status and limits |
+| | `POST` | `/api/subscriptions/checkout-session/` | Start a Stripe Checkout for PRO |
+| | `POST` | `/api/subscriptions/webhook/` | Stripe webhook receiver |
+| **Ops** | `GET` | `/healthz` | Database and Redis health |
 
-### 1. Clone the Repository
+CRUD = `GET` (list and detail), `POST`, `PUT`/`PATCH` and `DELETE`, subject to the role rules above.
+
+---
+
+## Tech stack
+
+- **API:** Python 3.12, Django 4.2, Django REST Framework, SimpleJWT, drf-spectacular (OpenAPI 3)
+- **ML and data:** scikit-learn 1.3 (`PLSRegression`), NumPy, pandas, SciPy, joblib
+- **Async:** Celery 5.5 with Redis 7
+- **Database:** PostgreSQL 16 (Supabase in production, via `dj-database-url`)
+- **Billing:** Stripe Checkout and webhooks
+- **Ops:** Docker Compose, gunicorn, Caddy, WhiteNoise, Sentry, structured JSON logging
+- **Quality:** pytest, pytest-django, model_bakery, coverage, ruff, GitHub Actions
+
+---
+
+## Testing and CI
+
+```bash
+cd backend/core_saas
+pip install -r requirements.txt -r requirements-dev.txt
+pytest --cov=. --cov-report=term-missing
+```
+
+The tests need PostgreSQL and Redis (set `DATABASE_URL` and `CELERY_BROKER_URL`). Celery calls and the ML model are mocked, so no worker or `soil_model.pkl` is needed.
+
+What the suite covers:
+- Authentication and JWT.
+- Tenant isolation and the role rules.
+- The farm, field, season and activity endpoints.
+- Spectra validation, resampling and CSV parsing.
+- The Celery task: success, batches, retries, time limits and refunds.
+- The dashboard.
+- Quota limits, including concurrent submissions at the limit.
+- Stripe checkout, and signed webhooks. The tests sign payloads the way Stripe does, so the real signature check runs.
+- Health checks and logging.
+
+On every push and pull request, [GitHub Actions](.github/workflows/ci.yml) starts Postgres 16 and Redis 7 and runs:
+1. `ruff check .`
+2. `python manage.py makemigrations --check --dry-run`
+3. `pytest --cov`
+
+---
+
+## Running locally (Docker)
+
+**Prerequisites:** Docker with Compose, a PostgreSQL database (local or Supabase), and optionally a Stripe test account.
 
 ```bash
 git clone https://github.com/Wmugacha/Agritech-SAAS-Backend.git
 cd Agritech-SAAS-Backend
+cp .env.example .env               # then fill it in, see below
+docker network create portfolio-network   # once; the compose file expects it
+docker compose up --build
 ```
 
-### 2. Configure Environment Variables
-
-Create a `.env` file in the root directory and populate it with your configuration:
+Minimum `.env` for local development:
 
 ```env
-# Django Configuration
-DJANGO_SECRET_KEY=your_django_secret_key
+DJANGO_SECRET_KEY=change-me
 DJANGO_DEBUG=1
-ALLOWED_HOSTS=*
+ALLOWED_HOSTS=localhost,127.0.0.1
+DATABASE_URL=postgresql://postgres:password@host:5432/postgres
 
-# Database Connection (Supabase or PostgreSQL)
-DATABASE_URL=postgresql://postgres:your_password@your_db_host:5432/postgres
-
-# Redis & Celery
 CELERY_BROKER_URL=redis://redis:6379/0
 CELERY_RESULT_BACKEND=redis://redis:6379/0
 
-# Stripe Payments
+LOG_FORMAT=text          # readable logs locally; json in production
+SENTRY_DSN=              # empty = Sentry off
+
+# Optional: billing
 STRIPE_PUBLIC_KEY=pk_test_...
 STRIPE_SECRET_KEY=sk_test_...
 STRIPE_WEBHOOK_SECRET=whsec_...
 STRIPE_PRO_PRICE_ID=price_...
-
-# Frontend Integration
-FRONTEND_URL=http://localhost:3000
 ```
 
-### 3. Docker Compose Orchestration
+Compose starts:
+- **web** (gunicorn) at [http://localhost:8001/api/docs/](http://localhost:8001/api/docs/)
+- **worker** (Celery)
+- **redis**
+- **stripe-cli**, which forwards Stripe test events to the webhook
 
-Ensure your external Docker network exists (if configured):
+Then:
 
 ```bash
-docker network create portfolio-network
+docker compose exec web python backend/core_saas/manage.py migrate
+docker compose exec web python backend/core_saas/manage.py createsuperuser
+# optional: synthetic data (users, organizations, farms, fields, seasons, samples, jobs)
+docker compose exec web python backend/core_saas/manage.py populate_db --users 500
+# optional: send a test webhook through stripe-cli
+docker compose exec stripe-cli stripe trigger checkout.session.completed
 ```
 
-Build and launch the full containerized stack:
-
-```bash
-docker-compose up --build
-```
-
-The services will initialize:
-
-- **Django Web Application (Gunicorn):** `http://localhost:8000` (or host port `8001`)
-- **Celery Inference Worker:** Consumes from Redis queue `celery`
-- **Redis Server:** Running on port `6379`
-- **Stripe CLI:** Forwarding events to `/api/subscriptions/webhook/`
-
-### 4. Migrations & Seeding Benchmark Data
-
-Run database migrations:
-
-```bash
-docker-compose exec web python backend/core_saas/manage.py migrate
-```
-
-Create an administrative superuser:
-
-```bash
-docker-compose exec web python backend/core_saas/manage.py createsuperuser
-```
-
-_(Optional)_ Seed high-volume synthetic benchmark data:
-
-```bash
-# Seed 500 users with complete multi-tenant records
-docker-compose exec web python backend/core_saas/manage.py populate_db --users 500 --batch-size 250
-```
-
-Interactive OpenAPI / Swagger documentation is accessible at:
-
-```text
-http://localhost:8000/api/docs/
-```
+**The ML model isn't in the repository** (`soil_model.pkl` is gitignored). To run real predictions, train it with `train_model.py` (see below) and put it at `backend/core_saas/predictions/ml_models/soil_model.pkl`, or set `ML_MODEL_PATH`. Without it, the API still accepts jobs, but the worker marks them `FAILED` with "model not loaded", and they don't count toward the quota.
 
 ---
 
-## Machine Learning Pipeline & Validation
+## ML model
 
-### Model Training & Evaluation
+- **`train_model.py`:**
+  - Trains a 10-component PLS regression on a mid-infrared soil dataset (`soil_data.xlsx`, not included in the repository): the first column is lab-measured SOM and the rest are absorbance values.
+  - It uses a 70/30 train/test split and saves `soil_model.pkl`.
+  - Train with scikit-learn 1.3.2, the version the API pins, so the pickle loads in the containers.
+- **`test_model.py`:**
+  - Compares the API's predictions with the lab values.
+  - Prints R² and RMSE and draws the chart below.
 
-The repository includes dedicated model training and validation utilities:
-
-- **`train_model.py`**: Loads mid-infrared soil absorbance data, partitions training and test sets, fits a 10-component Partial Least Squares Regression (`PLSRegression`), and exports the serialized model artifact (`soil_model.pkl`).
-- **`test_model.py`**: Compares live API batch prediction outputs against ground-truth analytical laboratory SOM values, computes $R^2$ and RMSE metrics, and outputs regression scatter plots (`accuracy_chart.png`).
+![Actual vs predicted SOM](accuracy_chart.png)
 
 ---
 
-## Webhook Integration & Testing
+## Deployment
 
-This infrastructure tests production-grade webhook callbacks securely within local boundaries without resorting to manual external networking tunnels.
+The live demo runs on a **GCP VPS**.
 
-The background `stripe-cli` container communicates directly with your testing dashboard, continuously transmitting webhook payloads over internal virtual networks into your handling controller:
+- **[`docker-compose.prod.yml`](docker-compose.prod.yml):**
+  - 1 gunicorn worker with 2 threads, and Celery with `--concurrency=1`, to fit in memory.
+  - Code baked into the image; `restart: unless-stopped`; log rotation; a healthcheck on `/healthz`.
+  - The app port is bound to `127.0.0.1`, so the only way in from outside is through Caddy.
+- **[Caddy](backend/infra/caddy/)** terminates TLS with automatic Let's Encrypt certificates for `agritech.wilfredmugacha.com` and redirects HTTP to HTTPS. Django trusts `X-Forwarded-Proto` only because the app port isn't public.
+- **PostgreSQL** is Supabase, through the session pooler (IPv4).
+- **The trained model** is copied to the server and mounted read-only, so it isn't in git or the image. Swapping models means replacing the file and bumping `ML_MODEL_VERSION`; no rebuild.
+- **Webhooks:** Stripe sends them to a Dashboard webhook endpoint on the HTTPS domain.
+- **Memory:** a 2 GB swap file gives headroom for startup spikes.
 
 ```bash
-# Manually trigger a mock successful subscription event for verification
-docker-compose exec stripe-cli stripe trigger checkout.session.completed
+docker compose -f docker-compose.prod.yml up -d --build
 ```
+
+A scheduled GitHub Action ([`keep_alive.yml`](.github/workflows/keep_alive.yml)) runs a query against the Supabase database every day, so the free-tier project isn't paused for inactivity.
 
 ---
 
-## CI/CD Keep-Alive Workflows
+## Known limitations and next steps
 
-To optimize free-tier computing allowances across external storage platforms, a scheduled automated continuous integration job runs via GitHub Actions every Sunday and Thursday at midnight UTC. This worker executes lightweight queries to maintain system activity:
-
-```yaml
-# Located at .github/workflows/keep_alive.yml
-on:
-  schedule:
-    - cron: "0 0 * * 0,4"
-```
-
-This action issues secure, authenticated database pings against core data indices, keeping the managed resources ready for interaction without manual overhead.
+- **Dashboard average SOM covers single-sample jobs only.** Batch (CSV) jobs store a list of values per job and aren't included in the average yet.
+- **The farm list has an N+1 query:** one query per farm for its nested fields. `prefetch_related("fields")` would fix it.
+- **The prediction list sorts all of an organization's jobs to show one page.** A composite index on `(organization_id, created_at)` would make page 1 read only 20 rows.
+- **Load testing is planned.** It will use k6 against a production-sized dataset, with before/after numbers for one targeted query optimization.
 
 ---
 
-## 👥 Contributors & Contact
+## Author
 
-- **Wilfred Mugacha** - Software Engineer & Backend Developer
-- Project Repository: [https://github.com/Wmugacha/Agritech-SAAS-Backend](https://github.com/Wmugacha/Agritech-SAAS-Backend)
-
-```
-
-```
+**Wilfred Mugacha**, backend engineer. [GitHub](https://github.com/Wmugacha) · [LinkedIn](https://www.linkedin.com/in/wilfredmugacha)

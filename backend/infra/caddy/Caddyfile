@@ -31,3 +31,8 @@
 www.{$PORTFOLIO_DOMAIN} {
 	redir https://{$PORTFOLIO_DOMAIN}{uri} permanent
 }
+
+{$SYS_DESIGN_DOMAIN} {
+	encode gzip
+	reverse_proxy system-design-study:80
+}

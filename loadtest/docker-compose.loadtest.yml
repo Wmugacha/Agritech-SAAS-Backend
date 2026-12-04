@@ -1,0 +1,63 @@
+# Load-test stack for a throwaway e2-standard-4: web + worker + Postgres + Redis on one VM.
+# Never point this at production data. From the loadtest/ folder:
+#   export LOADTEST_PASSWORD=...        # same value k6 uses to log in
+#   docker compose -f docker-compose.loadtest.yml up -d --build
+# GUNICORN_WORKERS and CELERY_CONCURRENCY can be changed per run without editing this file.
+name: agritech-loadtest
+
+x-app: &app
+  build:
+    context: ..
+    dockerfile: backend/infra/Dockerfile
+  image: agritech-backend:loadtest
+  working_dir: /app/backend/core_saas
+  environment:
+    DJANGO_SECRET_KEY: loadtest-only-not-a-secret
+    DJANGO_DEBUG: "0"
+    ALLOWED_HOSTS: "*"
+    DATABASE_URL: postgres://postgres:postgres@db:5432/agritech
+    CELERY_BROKER_URL: redis://redis:6379/0
+    CELERY_RESULT_BACKEND: redis://redis:6379/0
+    ML_MODEL_PATH: /models/soil_model.pkl
+    LOG_FORMAT: json
+    LOADTEST_PASSWORD: ${LOADTEST_PASSWORD:-}  # seed_loadtest refuses to run without it
+  volumes:
+    - ../ml_models:/models:ro
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_started
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: agritech
+    # pg_stat_statements records the slowest queries for the bottleneck hunt
+    command: >
+      postgres -c shared_preload_libraries=pg_stat_statements
+               -c shared_buffers=1GB -c max_connections=200
+    shm_size: 512mb
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+
+  web:
+    <<: *app
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             gunicorn config.wsgi:application --bind 0.0.0.0:8000
+             --workers ${GUNICORN_WORKERS:-4} --threads 2 --timeout 60"
+    # Reached by the k6 VM over the internal network only; no firewall rule opens it to the internet
+    ports:
+      - "8000:8000"
+
+  worker:
+    <<: *app
+    command: celery -A config worker --loglevel=warning --concurrency=${CELERY_CONCURRENCY:-1}

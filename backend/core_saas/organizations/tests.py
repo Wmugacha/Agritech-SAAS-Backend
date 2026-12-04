@@ -1,7 +1,13 @@
+import io
+
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.management import CommandError, call_command
 from django.test import RequestFactory, TestCase
+from django.utils import timezone
 from rest_framework.test import APITestCase
+
+from predictions.models import SoilAnalysisJob
 
 from .middleware import OrganizationMiddleware
 from .models import Membership, Organization
@@ -126,3 +132,33 @@ def test_user_cannot_join_a_second_org_by_creating_one(client_for, owner):
     assert response.status_code == 400
     assert Membership.objects.filter(user=owner).count() == 1
     assert not Organization.objects.filter(name="Second Co-op").exists()
+
+
+@pytest.mark.django_db
+class TestSeedLoadtest:
+    def test_creates_pro_orgs_that_can_log_in(self, api_client, monkeypatch):
+        monkeypatch.setenv("LOADTEST_PASSWORD", "seed-test-pass")
+
+        call_command("seed_loadtest", orgs=2, jobs_per_org=50, this_month=5, farms_per_org=2, stdout=io.StringIO())
+
+        assert Organization.objects.filter(name__startswith="Load Test Coop").count() == 2
+        org = Organization.objects.get(name="Load Test Coop 1")
+        assert org.subscription.plan == "PRO"
+        jobs = SoilAnalysisJob.objects.filter(organization=org)
+        assert jobs.count() == 50
+        month_start = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        # The seeded history is spread over a year, so only the requested few land in this month's quota
+        assert jobs.filter(created_at__gte=month_start).count() == 5
+
+        response = api_client.post(
+            "/api/auth/login/",
+            {"email": "loadtest_1@agritech-saas.internal", "password": "seed-test-pass"},
+            format="json",
+        )
+        assert response.status_code == 200
+
+    def test_refuses_to_run_without_a_password(self, monkeypatch):
+        monkeypatch.delenv("LOADTEST_PASSWORD", raising=False)
+
+        with pytest.raises(CommandError):
+            call_command("seed_loadtest", orgs=1, jobs_per_org=1, this_month=0)

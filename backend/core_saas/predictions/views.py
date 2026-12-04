@@ -3,9 +3,10 @@ import logging
 import numpy as np
 import pandas as pd
 from django.db import transaction
-from django.db.models import Avg, Count, FloatField
-from django.db.models.fields.json import KeyTextTransform
+from django.db.models import Avg, CharField, Count, FloatField, Func
+from django.db.models.fields.json import KeyTextTransform, KeyTransform
 from django.db.models.functions import Cast
+from django.db.models.lookups import Exact
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import mixins, serializers, status, viewsets
@@ -27,6 +28,17 @@ logger = logging.getLogger(__name__)
 
 # Standard 2,380 expected wavelengths across the spectral band (e.g. 3999.053 - 600.0723 cm⁻¹ / nm)
 EXPECTED_WAVELENGTHS = np.linspace(3999.053, 600.0723, 2380)
+
+class JSONBTypeOf(Func):
+    """Postgres jsonb_typeof(): 'number', 'array', 'string', ..."""
+
+    function = "jsonb_typeof"
+    output_field = CharField()
+
+
+# A single-sample job stores "SOM": 2.4, a batch (CSV) job stores "SOM": [2.4, 3.1, ...].
+# Only numbers can be cast to float, so the dashboard average must skip the lists.
+SOM_IS_NUMBER = Exact(JSONBTypeOf(KeyTransform("SOM", "predicted_properties")), "number")
 
 
 def process_and_standardize_spectra(request_data, spectra_file=None):
@@ -230,7 +242,7 @@ class DashboardAnalyticsView(APIView):
         som_stats = base_jobs.annotate(
             som_value=Cast(KeyTextTransform('SOM', 'predicted_properties'), output_field=FloatField())
         ).aggregate(
-            average_som=Avg('som_value')
+            average_som=Avg('som_value', filter=SOM_IS_NUMBER)
         )
 
         # 5. Grouping: Count jobs per status (e.g., SUCCESS vs FAILED)

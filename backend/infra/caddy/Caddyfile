@@ -36,3 +36,11 @@ www.{$PORTFOLIO_DOMAIN} {
 	encode gzip
 	reverse_proxy system-design-study:80
 }
+
+# HSK Deck: static study app served by the hskdeck container (~/hskdeck-server).
+# The domain falls back to the default below until HSKDECK_DOMAIN is in .env and
+# the Caddy container is recreated.
+{$HSKDECK_DOMAIN:hskdeck.wilfredmugacha.com} {
+	encode gzip
+	reverse_proxy hskdeck:80
+}

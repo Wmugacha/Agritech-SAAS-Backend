@@ -3,7 +3,7 @@ import logging
 import numpy as np
 import pandas as pd
 from django.db import transaction
-from django.db.models import Avg, CharField, Count, FloatField, Func
+from django.db.models import Avg, CharField, Count, FloatField, Func, Q
 from django.db.models.fields.json import KeyTextTransform, KeyTransform
 from django.db.models.functions import Cast
 from django.db.models.lookups import Exact
@@ -223,38 +223,28 @@ class DashboardAnalyticsView(APIView):
         if not org:
             return Response({"error": "Organization context required"}, status=400)
 
-        # Separate jobs belonging to this organization
-        # Jobs carry their organization directly; filtering through field would drop jobs without a field
-        base_jobs = SoilAnalysisJob.objects.filter(organization=org)
+        # One pass over the organization's jobs instead of four. Every number on the dashboard
+        # comes from the same rows, so Postgres reads them once and fills all the counters
+        # (COUNT(*) FILTER (WHERE ...)) as it goes. The old version ran four queries,
+        # and each one read every job the organization ever had.
+        month_start = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        som = Cast(KeyTextTransform("SOM", "predicted_properties"), output_field=FloatField())
+        statuses = SoilAnalysisJob.Status.values
 
-        # Time Filter: Jobs created this month
-        current_month = timezone.now().month
-        current_year = timezone.now().year
-        jobs_this_month = base_jobs.filter(
-            created_at__month=current_month, 
-            created_at__year=current_year
+        stats = SoilAnalysisJob.objects.filter(organization=org).aggregate(
+            total=Count("id"),
+            # A range instead of created_at__month/__year: same rows, and it matches how the quota counts the month
+            this_month=Count("id", filter=Q(created_at__gte=month_start)),
+            average_som=Avg(som, filter=SOM_IS_NUMBER),
+            **{f"status_{s}": Count("id", filter=Q(status=s)) for s in statuses},
         )
-
-        # 4. Advanced Aggregation: Math inside the JSONField
-        # - KeyTextTransform extracts the "SOM" value as text from the JSON
-        # - Cast converts that text into a FloatField so we can do math on it
-        # - Avg calculates the average of those floats
-        som_stats = base_jobs.annotate(
-            som_value=Cast(KeyTextTransform('SOM', 'predicted_properties'), output_field=FloatField())
-        ).aggregate(
-            average_som=Avg('som_value', filter=SOM_IS_NUMBER)
-        )
-
-        # 5. Grouping: Count jobs per status (e.g., SUCCESS vs FAILED)
-        # We use standard value/annotate grouping here
-        status_counts = list(base_jobs.values('status').annotate(total=Count('id')))
-
-        # 6. Assemble the Dashboard Payload
         payload = {
-            "total_samples_all_time": base_jobs.count(),
-            "total_samples_this_month": jobs_this_month.count(),
-            "average_som": round(som_stats['average_som'], 2) if som_stats['average_som'] else 0.0,
-            "jobs_by_status": status_counts
+            "total_samples_all_time": stats["total"],
+            "total_samples_this_month": stats["this_month"],
+            "average_som": round(stats["average_som"], 2) if stats["average_som"] else 0.0,
+            "jobs_by_status": [
+                {"status": s, "total": stats[f"status_{s}"]} for s in statuses if stats[f"status_{s}"]
+            ],
         }
 
         return Response(payload)

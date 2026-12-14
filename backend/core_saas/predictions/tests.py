@@ -1,3 +1,4 @@
+from datetime import timedelta
 from unittest import mock
 
 import numpy as np
@@ -5,6 +6,7 @@ import pytest
 from celery.exceptions import SoftTimeLimitExceeded
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import OperationalError
+from django.utils import timezone
 
 from farms.models import Farm, Field
 from organizations.models import Membership
@@ -335,6 +337,32 @@ class TestDashboard:
         assert response.status_code == 200
         assert response.data["total_samples_all_time"] == 2
         assert response.data["average_som"] == 2.0
+
+    def test_this_month_excludes_older_jobs(self, client_for, org, owner):
+        SoilAnalysisJob.objects.create(organization=org, status="SUCCESS", predicted_properties={"SOM": 2.0})
+        old = SoilAnalysisJob.objects.create(organization=org, status="SUCCESS", predicted_properties={"SOM": 4.0})
+        # created_at is auto_now_add, so move the job to last month with an update
+        SoilAnalysisJob.objects.filter(pk=old.pk).update(created_at=timezone.now() - timedelta(days=40))
+
+        response = client_for(owner).get(DASHBOARD_URL)
+
+        assert response.data["total_samples_all_time"] == 2
+        assert response.data["total_samples_this_month"] == 1
+        assert response.data["average_som"] == 3.0
+
+    def test_dashboard_reads_jobs_in_one_query(self, client_for, org, owner, django_assert_num_queries):
+        for status in ("SUCCESS", "FAILED", "PENDING"):
+            SoilAnalysisJob.objects.create(organization=org, status=status)
+        client = client_for(owner)
+
+        # 2 membership lookups (organization and role)  1 aggregate over the jobs.
+        # The old version ran 4 queries over the jobs table, each reading every row.
+        with django_assert_num_queries(3):
+            response = client.get(DASHBOARD_URL)
+
+        assert {row["status"]: row["total"] for row in response.data["jobs_by_status"]} == {
+            "SUCCESS": 1, "FAILED": 1, "PENDING": 1,
+        }
 
     def test_viewer_can_read_dashboard(self, client_for, org, make_member):
         viewer = make_member(org, Membership.VIEWER)

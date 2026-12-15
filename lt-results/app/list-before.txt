@@ -1,0 +1,4 @@
+
+=== list (before) ===
+list_predictions       p50 45.9 ms  p95 70.9 ms  max 89.8 ms
+requests 34  (2.1/s)  errors 0.00%  peak VUs 200

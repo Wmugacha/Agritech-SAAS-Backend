@@ -1,0 +1,4 @@
+
+=== dashboard (smoke) ===
+dashboard              p50 134.9 ms  p95 368.7 ms  max 585.3 ms
+requests 580  (9.0/s)  errors 0.00%  peak VUs 20

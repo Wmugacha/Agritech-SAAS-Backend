@@ -1,0 +1,9 @@
+
+=== crud (before) ===
+create_farm            p50 3407.7 ms  p95 7087.6 ms  max 7528.3 ms
+create_field           p50 3310.1 ms  p95 7084.9 ms  max 7492.4 ms
+delete_farm            p50 3283.4 ms  p95 7085.1 ms  max 7531.4 ms
+get_farm               p50 3298.0 ms  p95 7078.2 ms  max 7449.4 ms
+list_farms             p50 3378.0 ms  p95 7103.2 ms  max 7588.2 ms
+update_field           p50 3259.3 ms  p95 7082.1 ms  max 7493.8 ms
+requests 8220  (26.4/s)  errors 0.00%  peak VUs 200

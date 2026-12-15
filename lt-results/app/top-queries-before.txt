@@ -1,0 +1,15 @@
+CREATE EXTENSION
+ total_ms | calls | mean_ms | pct  |                                                                              query                                                                               
+----------+-------+---------+------+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+    69744 |  4102 |   17.00 | 30.3 | SELECT AVG((("predictions_soilanalysisjob"."predicted_properties" ->> $1))::double precision) FILTER (WHERE jsonb_typeof(("predictions_soilanalysisjob"."predict
+    57883 |  4761 |   12.16 | 25.2 | SELECT "predictions_soilanalysisjob"."id", "predictions_soilanalysisjob"."organization_id", "predictions_soilanalysisjob"."requested_by_id", "predictions_soilan
+    32684 |  4102 |    7.97 | 14.2 | SELECT COUNT(*) AS "__count" FROM "predictions_soilanalysisjob" WHERE ("predictions_soilanalysisjob"."organization_id" = $1::uuid AND EXTRACT($2 FROM "predictio
+    26971 |  4102 |    6.58 | 11.7 | SELECT "predictions_soilanalysisjob"."status", COUNT("predictions_soilanalysisjob"."id") AS "total" FROM "predictions_soilanalysisjob" WHERE "predictions_soilan
+    16756 | 10007 |    1.67 |  7.3 | SELECT COUNT(*) AS "__count" FROM "predictions_soilanalysisjob" WHERE "predictions_soilanalysisjob"."organization_id" = $1::uuid
+    14103 |  1144 |   12.33 |  6.1 | SELECT "predictions_soilanalysisjob"."id", "predictions_soilanalysisjob"."organization_id", "predictions_soilanalysisjob"."requested_by_id", "predictions_soilan
+     3899 | 18143 |    0.21 |  1.7 | SELECT set_config($1, $2, $3)
+     2942 | 18103 |    0.16 |  1.3 | SELECT "organizations_membership"."id", "organizations_membership"."user_id", "organizations_membership"."organization_id", "organizations_membership"."role", "
+     1304 | 18103 |    0.07 |  0.6 | SELECT "organizations_membership"."id", "organizations_membership"."user_id", "organizations_membership"."organization_id", "organizations_membership"."role", "
+      972 | 30248 |    0.03 |  0.4 | SELECT "farms_field"."id", "farms_field"."farm_id", "farms_field"."name", "farms_field"."crop_type", "farms_field"."area_hectares", "farms_field"."latitude", "f
+(10 rows)
+

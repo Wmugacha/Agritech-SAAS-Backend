@@ -1,0 +1,13 @@
+CREATE EXTENSION
+ total_ms | calls | mean_ms | pct  |                                                                              query                                                                               
+----------+-------+---------+------+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+     9599 |   787 |   12.20 | 68.1 | SELECT "predictions_soilanalysisjob"."id", "predictions_soilanalysisjob"."organization_id", "predictions_soilanalysisjob"."requested_by_id", "predictions_soilan
+     2342 |   190 |   12.33 | 16.6 | SELECT "predictions_soilanalysisjob"."id", "predictions_soilanalysisjob"."organization_id", "predictions_soilanalysisjob"."requested_by_id", "predictions_soilan
+     1654 |   977 |    1.69 | 11.7 | SELECT COUNT(*) AS "__count" FROM "predictions_soilanalysisjob" WHERE "predictions_soilanalysisjob"."organization_id" = $1::uuid
+      218 |   987 |    0.22 |  1.6 | SELECT set_config($1, $2, $3)
+      160 |   977 |    0.16 |  1.1 | SELECT "organizations_membership"."id", "organizations_membership"."user_id", "organizations_membership"."organization_id", "organizations_membership"."role", "
+       75 |   977 |    0.08 |  0.5 | SELECT "organizations_membership"."id", "organizations_membership"."user_id", "organizations_membership"."organization_id", "organizations_membership"."role", "
+       45 |   977 |    0.05 |  0.3 | SELECT "accounts_user"."password", "accounts_user"."last_login", "accounts_user"."is_superuser", "accounts_user"."id", "accounts_user"."email", "accounts_user".
+        1 |    10 |    0.07 |  0.0 | SELECT "accounts_user"."password", "accounts_user"."last_login", "accounts_user"."is_superuser", "accounts_user"."id", "accounts_user"."email", "accounts_user".
+(8 rows)
+

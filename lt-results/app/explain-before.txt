@@ -1,0 +1,133 @@
+=== list predictions, page 1 (ORDER BY created_at DESC LIMIT 20)
+                                                                QUERY PLAN                                                                 
+-------------------------------------------------------------------------------------------------------------------------------------------
+ Limit (actual time=8.749..8.764 rows=20 loops=1)
+   Buffers: shared hit=441
+   ->  Sort (actual time=8.747..8.751 rows=20 loops=1)
+         Sort Key: created_at DESC
+         Sort Method: top-N heapsort  Memory: 27kB
+         Buffers: shared hit=441
+         ->  Bitmap Heap Scan on predictions_soilanalysisjob (actual time=0.705..4.743 rows=20000 loops=1)
+               Recheck Cond: (organization_id = '0f0b93b9-f6dd-415b-a87b-0093c1985bf4'::uuid)
+               Heap Blocks: exact=421
+               Buffers: shared hit=438
+               ->  Bitmap Index Scan on predictions_soilanalysisjob_organization_id_3cf179d2 (actual time=0.642..0.642 rows=20000 loops=1)
+                     Index Cond: (organization_id = '0f0b93b9-f6dd-415b-a87b-0093c1985bf4'::uuid)
+                     Buffers: shared hit=17
+ Planning:
+   Buffers: shared hit=167
+ Planning Time: 0.646 ms
+ Execution Time: 8.854 ms
+(17 rows)
+
+=== list predictions, total count for pagination
+                                                                          QUERY PLAN                                                                           
+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate (actual time=3.104..3.112 rows=1 loops=1)
+   Buffers: shared hit=18
+   ->  Index Only Scan using predictions_soilanalysisjob_organization_id_3cf179d2 on predictions_soilanalysisjob (actual time=0.085..1.925 rows=20000 loops=1)
+         Index Cond: (organization_id = '0f0b93b9-f6dd-415b-a87b-0093c1985bf4'::uuid)
+         Heap Fetches: 0
+         Buffers: shared hit=18
+ Planning:
+   Buffers: shared hit=137
+ Planning Time: 0.627 ms
+ Execution Time: 3.182 ms
+(10 rows)
+
+=== dashboard: jobs this month (as the view writes it today)
+                                                                  QUERY PLAN                                                                   
+-----------------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate (actual time=13.568..13.580 rows=1 loops=1)
+   Buffers: shared hit=438
+   ->  Bitmap Heap Scan on predictions_soilanalysisjob (actual time=0.723..13.545 rows=300 loops=1)
+         Recheck Cond: (organization_id = '0f0b93b9-f6dd-415b-a87b-0093c1985bf4'::uuid)
+         Filter: ((EXTRACT(month FROM created_at) = EXTRACT(month FROM now())) AND (EXTRACT(year FROM created_at) = EXTRACT(year FROM now())))
+         Rows Removed by Filter: 19700
+         Heap Blocks: exact=421
+         Buffers: shared hit=438
+         ->  Bitmap Index Scan on predictions_soilanalysisjob_organization_id_3cf179d2 (actual time=0.649..0.650 rows=20000 loops=1)
+               Index Cond: (organization_id = '0f0b93b9-f6dd-415b-a87b-0093c1985bf4'::uuid)
+               Buffers: shared hit=17
+ Planning:
+   Buffers: shared hit=143
+ Planning Time: 0.596 ms
+ Execution Time: 13.724 ms
+(15 rows)
+
+=== dashboard: average SOM
+                                                             QUERY PLAN                                                              
+-------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate (actual time=17.825..17.835 rows=1 loops=1)
+   Buffers: shared hit=438
+   ->  Bitmap Heap Scan on predictions_soilanalysisjob (actual time=0.692..4.646 rows=20000 loops=1)
+         Recheck Cond: (organization_id = '0f0b93b9-f6dd-415b-a87b-0093c1985bf4'::uuid)
+         Heap Blocks: exact=421
+         Buffers: shared hit=438
+         ->  Bitmap Index Scan on predictions_soilanalysisjob_organization_id_3cf179d2 (actual time=0.632..0.633 rows=20000 loops=1)
+               Index Cond: (organization_id = '0f0b93b9-f6dd-415b-a87b-0093c1985bf4'::uuid)
+               Buffers: shared hit=17
+ Planning:
+   Buffers: shared hit=152
+ Planning Time: 0.571 ms
+ Execution Time: 17.925 ms
+(13 rows)
+
+=== dashboard: jobs by status
+                                                             QUERY PLAN                                                              
+-------------------------------------------------------------------------------------------------------------------------------------
+ HashAggregate (actual time=9.421..9.434 rows=4 loops=1)
+   Group Key: status
+   Batches: 1  Memory Usage: 24kB
+   Buffers: shared hit=438
+   ->  Bitmap Heap Scan on predictions_soilanalysisjob (actual time=0.671..4.970 rows=20000 loops=1)
+         Recheck Cond: (organization_id = '0f0b93b9-f6dd-415b-a87b-0093c1985bf4'::uuid)
+         Heap Blocks: exact=421
+         Buffers: shared hit=438
+         ->  Bitmap Index Scan on predictions_soilanalysisjob_organization_id_3cf179d2 (actual time=0.614..0.615 rows=20000 loops=1)
+               Index Cond: (organization_id = '0f0b93b9-f6dd-415b-a87b-0093c1985bf4'::uuid)
+               Buffers: shared hit=17
+ Planning:
+   Buffers: shared hit=161
+ Planning Time: 0.542 ms
+ Execution Time: 9.558 ms
+(15 rows)
+
+=== dashboard AFTER the optimization: everything in one pass
+                                                             QUERY PLAN                                                              
+-------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate (actual time=21.444..21.455 rows=1 loops=1)
+   Buffers: shared hit=438
+   ->  Bitmap Heap Scan on predictions_soilanalysisjob (actual time=0.791..5.194 rows=20000 loops=1)
+         Recheck Cond: (organization_id = '0f0b93b9-f6dd-415b-a87b-0093c1985bf4'::uuid)
+         Heap Blocks: exact=421
+         Buffers: shared hit=438
+         ->  Bitmap Index Scan on predictions_soilanalysisjob_organization_id_3cf179d2 (actual time=0.729..0.729 rows=20000 loops=1)
+               Index Cond: (organization_id = '0f0b93b9-f6dd-415b-a87b-0093c1985bf4'::uuid)
+               Buffers: shared hit=17
+ Planning:
+   Buffers: shared hit=167
+ Planning Time: 0.990 ms
+ Execution Time: 21.583 ms
+(13 rows)
+
+=== quota check on submit (billable jobs this month)
+                                                             QUERY PLAN                                                              
+-------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate (actual time=4.378..4.387 rows=1 loops=1)
+   Buffers: shared hit=438
+   ->  Bitmap Heap Scan on predictions_soilanalysisjob (actual time=0.814..4.350 rows=290 loops=1)
+         Recheck Cond: (organization_id = '0f0b93b9-f6dd-415b-a87b-0093c1985bf4'::uuid)
+         Filter: (is_billable AND (created_at >= '2026-12-01 00:00:00+00'::timestamp with time zone))
+         Rows Removed by Filter: 19710
+         Heap Blocks: exact=421
+         Buffers: shared hit=438
+         ->  Bitmap Index Scan on predictions_soilanalysisjob_organization_id_3cf179d2 (actual time=0.745..0.746 rows=20000 loops=1)
+               Index Cond: (organization_id = '0f0b93b9-f6dd-415b-a87b-0093c1985bf4'::uuid)
+               Buffers: shared hit=17
+ Planning:
+   Buffers: shared hit=154
+ Planning Time: 0.554 ms
+ Execution Time: 4.471 ms
+(15 rows)
+

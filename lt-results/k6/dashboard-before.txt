@@ -1,0 +1,4 @@
+
+=== dashboard (before) ===
+dashboard              p50 5542.2 ms  p95 12345.5 ms  max 12644.5 ms
+requests 4330  (14.2/s)  errors 0.00%  peak VUs 200

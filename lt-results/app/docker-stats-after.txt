@@ -1,0 +1,125 @@
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      47.59%    147.8MiB / 15.63GiB   0.92%     13.9MB / 13.8MB   0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.15%     143.5MiB / 15.63GiB   0.90%     97.3kB / 107kB    0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       57.98%    131.3MiB / 15.63GiB   0.82%     156MB / 134MB     0B / 491MB    7
+4d839738ad0f   agritech-loadtest-redis-1    0.71%     8.871MiB / 15.63GiB   0.06%     5.64MB / 5.32MB   0B / 8.19kB   6
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      45.73%    148.1MiB / 15.63GiB   0.93%     15.2MB / 15MB     0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.08%     143.5MiB / 15.63GiB   0.90%     101kB / 111kB     0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       57.21%    132.3MiB / 15.63GiB   0.83%     157MB / 135MB     0B / 491MB    7
+4d839738ad0f   agritech-loadtest-redis-1    0.71%     8.875MiB / 15.63GiB   0.06%     5.65MB / 5.33MB   0B / 8.19kB   6
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      45.82%    148.3MiB / 15.63GiB   0.93%     15.8MB / 15.6MB   0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.07%     143.5MiB / 15.63GiB   0.90%     103kB / 113kB     0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       57.96%    131.3MiB / 15.63GiB   0.82%     157MB / 136MB     0B / 491MB    7
+4d839738ad0f   agritech-loadtest-redis-1    0.64%     8.871MiB / 15.63GiB   0.06%     5.65MB / 5.33MB   0B / 8.19kB   6
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      46.81%    149MiB / 15.63GiB     0.93%     17.5MB / 17.3MB   0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.08%     143.5MiB / 15.63GiB   0.90%     107kB / 117kB     0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       67.28%    131.3MiB / 15.63GiB   0.82%     158MB / 137MB     0B / 491MB    7
+4d839738ad0f   agritech-loadtest-redis-1    0.63%     8.871MiB / 15.63GiB   0.06%     5.65MB / 5.33MB   0B / 8.19kB   6
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      45.72%    150.5MiB / 15.63GiB   0.94%     24MB / 23.7MB     0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.06%     143.5MiB / 15.63GiB   0.90%     127kB / 138kB     0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       68.57%    133MiB / 15.63GiB     0.83%     160MB / 143MB     0B / 491MB    7
+4d839738ad0f   agritech-loadtest-redis-1    0.60%     8.871MiB / 15.63GiB   0.06%     5.68MB / 5.35MB   0B / 8.19kB   6
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      45.52%    150.3MiB / 15.63GiB   0.94%     51.7MB / 51MB     0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.22%     143.5MiB / 15.63GiB   0.90%     207kB / 223kB     0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       56.68%    132.4MiB / 15.63GiB   0.83%     171MB / 169MB     0B / 491MB    7
+4d839738ad0f   agritech-loadtest-redis-1    0.65%     8.875MiB / 15.63GiB   0.06%     5.76MB / 5.43MB   0B / 8.19kB   6
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      46.09%    150.3MiB / 15.63GiB   0.94%     54.2MB / 53.6MB   0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.29%     143.5MiB / 15.63GiB   0.90%     216kB / 232kB     0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       70.10%    132MiB / 15.63GiB     0.83%     172MB / 171MB     0B / 491MB    7
+4d839738ad0f   agritech-loadtest-redis-1    0.66%     8.871MiB / 15.63GiB   0.06%     5.77MB / 5.44MB   0B / 8.19kB   6
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      0.02%     150.3MiB / 15.63GiB   0.94%     56MB / 55.4MB     0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.19%     143.5MiB / 15.63GiB   0.90%     225kB / 242kB     0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       0.00%     130.4MiB / 15.63GiB   0.81%     172MB / 173MB     0B / 491MB    6
+4d839738ad0f   agritech-loadtest-redis-1    0.62%     8.871MiB / 15.63GiB   0.06%     5.78MB / 5.45MB   0B / 8.19kB   6
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      97.06%    150.7MiB / 15.63GiB   0.94%     56.1MB / 55.5MB   0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.04%     143.5MiB / 15.63GiB   0.90%     236kB / 254kB     0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       1.95%     132.1MiB / 15.63GiB   0.83%     172MB / 173MB     0B / 491MB    7
+4d839738ad0f   agritech-loadtest-redis-1    0.62%     8.871MiB / 15.63GiB   0.06%     5.79MB / 5.46MB   0B / 8.19kB   6
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      27.66%    150.7MiB / 15.63GiB   0.94%     57MB / 56.5MB     0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.19%     143.5MiB / 15.63GiB   0.90%     261kB / 280kB     0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       56.02%    132.6MiB / 15.63GiB   0.83%     173MB / 173MB     0B / 491MB    7
+4d839738ad0f   agritech-loadtest-redis-1    0.58%     8.871MiB / 15.63GiB   0.06%     5.82MB / 5.49MB   0B / 8.19kB   6
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      32.85%    150.7MiB / 15.63GiB   0.94%     57.7MB / 57.4MB   0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.20%     143.5MiB / 15.63GiB   0.90%     267kB / 286kB     0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       54.33%    132.7MiB / 15.63GiB   0.83%     174MB / 174MB     0B / 491MB    7
+4d839738ad0f   agritech-loadtest-redis-1    0.67%     8.871MiB / 15.63GiB   0.06%     5.82MB / 5.49MB   0B / 8.19kB   6
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      39.06%    150.8MiB / 15.63GiB   0.94%     60MB / 60.1MB     0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.07%     143.6MiB / 15.63GiB   0.90%     284kB / 304kB     0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       71.07%    141.6MiB / 15.63GiB   0.88%     176MB / 176MB     0B / 491MB    13
+4d839738ad0f   agritech-loadtest-redis-1    0.65%     8.871MiB / 15.63GiB   0.06%     5.84MB / 5.51MB   0B / 8.19kB   6
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      37.86%    150.9MiB / 15.63GiB   0.94%     63.6MB / 64.4MB   0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.05%     143.6MiB / 15.63GiB   0.90%     314kB / 336kB     0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       74.77%    132.6MiB / 15.63GiB   0.83%     180MB / 178MB     0B / 491MB    7
+4d839738ad0f   agritech-loadtest-redis-1    0.62%     8.871MiB / 15.63GiB   0.06%     5.87MB / 5.54MB   0B / 8.19kB   6
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      37.90%    151.1MiB / 15.63GiB   0.94%     67.4MB / 68.9MB   0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.27%     143.6MiB / 15.63GiB   0.90%     342kB / 366kB     0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       75.98%    132.6MiB / 15.63GiB   0.83%     183MB / 181MB     0B / 491MB    7
+4d839738ad0f   agritech-loadtest-redis-1    0.65%     8.871MiB / 15.63GiB   0.06%     5.9MB / 5.57MB    0B / 8.19kB   6
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      37.95%    151.1MiB / 15.63GiB   0.94%     67.7MB / 69.3MB   0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.04%     143.6MiB / 15.63GiB   0.90%     345kB / 369kB     0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       63.73%    132.4MiB / 15.63GiB   0.83%     183MB / 182MB     0B / 491MB    7
+4d839738ad0f   agritech-loadtest-redis-1    0.62%     8.875MiB / 15.63GiB   0.06%     5.91MB / 5.57MB   0B / 8.19kB   6
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      38.04%    151.1MiB / 15.63GiB   0.94%     71.9MB / 74.3MB   0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.37%     143.6MiB / 15.63GiB   0.90%     378kB / 404kB     0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       65.87%    131.5MiB / 15.63GiB   0.82%     187MB / 185MB     0B / 491MB    7
+4d839738ad0f   agritech-loadtest-redis-1    0.68%     8.875MiB / 15.63GiB   0.06%     5.94MB / 5.6MB    0B / 8.19kB   6
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      25.22%    151.1MiB / 15.63GiB   0.94%     76.9MB / 80.3MB   0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.18%     143.6MiB / 15.63GiB   0.90%     420kB / 447kB     0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       70.56%    139.6MiB / 15.63GiB   0.87%     192MB / 189MB     0B / 491MB    13
+4d839738ad0f   agritech-loadtest-redis-1    0.58%     8.871MiB / 15.63GiB   0.06%     5.98MB / 5.65MB   0B / 8.19kB   6
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      63.30%    151MiB / 15.63GiB     0.94%     82.1MB / 86.1MB   0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.21%     143.6MiB / 15.63GiB   0.90%     459kB / 489kB     0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       52.69%    131.3MiB / 15.63GiB   0.82%     195MB / 193MB     0B / 495MB    7
+4d839738ad0f   agritech-loadtest-redis-1    0.66%     8.871MiB / 15.63GiB   0.06%     6.03MB / 5.69MB   0B / 8.19kB   6
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      62.02%    151.2MiB / 15.63GiB   0.94%     89MB / 93.8MB     0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.21%     143.6MiB / 15.63GiB   0.90%     482kB / 513kB     0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       52.76%    132.5MiB / 15.63GiB   0.83%     200MB / 199MB     0B / 501MB    7
+4d839738ad0f   agritech-loadtest-redis-1    0.67%     8.871MiB / 15.63GiB   0.06%     6.05MB / 5.71MB   0B / 8.19kB   6
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O          BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      62.50%    151.2MiB / 15.63GiB   0.94%     104MB / 110MB    0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.23%     143.6MiB / 15.63GiB   0.90%     531kB / 565kB    0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       37.55%    131.6MiB / 15.63GiB   0.82%     210MB / 212MB    0B / 512MB    7
+4d839738ad0f   agritech-loadtest-redis-1    0.65%     8.871MiB / 15.63GiB   0.06%     6.1MB / 5.76MB   0B / 8.19kB   6
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      62.90%    151.4MiB / 15.63GiB   0.95%     121MB / 129MB     0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.16%     143.6MiB / 15.63GiB   0.90%     588kB / 626kB     0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       38.56%    132.5MiB / 15.63GiB   0.83%     222MB / 227MB     0B / 526MB    7
+4d839738ad0f   agritech-loadtest-redis-1    0.67%     8.879MiB / 15.63GiB   0.06%     6.16MB / 5.81MB   0B / 8.19kB   6
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      62.95%    151.2MiB / 15.63GiB   0.94%     126MB / 135MB     0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.20%     143.6MiB / 15.63GiB   0.90%     606kB / 645kB     0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       41.35%    132.1MiB / 15.63GiB   0.83%     226MB / 231MB     0B / 530MB    7
+4d839738ad0f   agritech-loadtest-redis-1    0.83%     8.844MiB / 15.63GiB   0.06%     6.18MB / 5.83MB   0B / 8.19kB   6
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O          BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      0.01%     151.1MiB / 15.63GiB   0.94%     130MB / 139MB    0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.04%     143.6MiB / 15.63GiB   0.90%     628kB / 667kB    0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       0.03%     130.4MiB / 15.63GiB   0.81%     229MB / 234MB    0B / 535MB    6
+4d839738ad0f   agritech-loadtest-redis-1    0.63%     8.844MiB / 15.63GiB   0.06%     6.2MB / 5.85MB   0B / 8.19kB   6
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      0.01%     151.1MiB / 15.63GiB   0.94%     130MB / 139MB     0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.21%     143.6MiB / 15.63GiB   0.90%     636kB / 676kB     0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       10.95%    130.4MiB / 15.63GiB   0.82%     229MB / 234MB     0B / 535MB    6
+4d839738ad0f   agritech-loadtest-redis-1    0.64%     8.844MiB / 15.63GiB   0.06%     6.21MB / 5.86MB   0B / 8.19kB   6
+CONTAINER ID   NAME                         CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O     PIDS
+c9d3ae210d6a   agritech-loadtest-web-1      0.01%     151MiB / 15.63GiB     0.94%     130MB / 139MB     0B / 0B       9
+fe65bd911696   agritech-loadtest-worker-1   0.21%     143.6MiB / 15.63GiB   0.90%     644kB / 685kB     0B / 4.1kB    2
+5065afe79f2e   agritech-loadtest-db-1       4.81%     135.5MiB / 15.63GiB   0.85%     229MB / 234MB     0B / 535MB    12
+4d839738ad0f   agritech-loadtest-redis-1    0.63%     8.844MiB / 15.63GiB   0.06%     6.22MB / 5.87MB   0B / 8.19kB   6

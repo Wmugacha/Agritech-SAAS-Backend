@@ -17,7 +17,8 @@ Built with Python 3.12, Django 4.2, Django REST Framework, Celery, Redis, Postgr
 - **Quota enforcement that holds under concurrency.** The monthly quota check locks the organization's subscription row (`SELECT ... FOR UPDATE`), so two simultaneous requests can't both take the last prediction.
 - **Stripe billing with verified, idempotent webhooks.** Each Stripe event is processed once, in the same transaction as its effect.
 - **Production basics.** `/healthz` checks the database and Redis, logs are structured JSON, and Sentry catches errors in both web and worker.
-- **Tested.** 115 pytest tests (91% coverage) run in GitHub Actions against real Postgres 16 and Redis 7, together with ruff and a missing-migrations check.
+- **Tested.** 119 pytest tests (91% coverage) run in GitHub Actions against real Postgres 16 and Redis 7, together with ruff and a missing-migrations check.
+- **Load tested.** k6 at 200 concurrent users against 200,000 prediction jobs on Google Cloud. Rewriting the dashboard as one query instead of four cut its p95 latency by 20% and raised throughput by 25%, with 0% errors. [Results](#performance-and-load-testing).
 
 ---
 
@@ -243,6 +244,49 @@ docker compose exec stripe-cli stripe trigger checkout.session.completed
 
 ---
 
+## Performance and load testing
+
+I load-tested the API with [k6](loadtest/) on Google Cloud in December 2026. The raw summaries, query plans and Postgres statistics are in [`loadtest/results/`](loadtest/results/).
+
+**Setup**
+- **App VM:** e2-standard-4 (4 vCPU, 16 GB) running the whole stack in Docker Compose: gunicorn (4 workers × 2 threads), a Celery worker, Postgres 16 and Redis 7.
+- **Load generator:** k6 on a separate e2-small in the same zone, over the internal network.
+- **Data:** 10 PRO organizations with 20,000 prediction jobs each (200,000 jobs, about a year of history for a large cooperative), plus 2,000 background users.
+- **Load:** each API scenario ramps from 10 to 200 virtual users over 3.5 minutes and holds 200 for a minute, with 0.5–1.5 s of think time between requests.
+
+### Dashboard: one query instead of four
+
+`pg_stat_statements` showed the dashboard was the biggest consumer of database time: **56%**, spread over four separate aggregate queries that each read all of the organization's jobs. I rewrote it as a single aggregate that fills every counter in one pass (`COUNT(*) FILTER (WHERE ...)`), with a test that pins the endpoint to one jobs query.
+
+| Dashboard, 200 virtual users | Before | After | Change |
+| --- | --- | --- | --- |
+| p50 latency | 5,542 ms | 4,061 ms | −27% |
+| p95 latency | 12,346 ms | 9,885 ms | −20% |
+| Throughput | 14.2 req/s | 17.8 req/s | +25% |
+| Errors | 0% | 0% | |
+| Database time per request (`EXPLAIN ANALYZE`, 20,000 jobs) | ~44 ms, 4 queries | ~22 ms, 1 query | about half |
+
+The prediction list and farm CRUD scenarios use code that didn't change, and they moved by 5–7% between the two runs (list p95 8.1 s → 8.6 s, CRUD p95 7.1 s → 7.6 s). That's the run-to-run noise, and the dashboard gain is well outside it.
+
+### What limits the API at 200 users
+
+With 20 virtual users the dashboard answers in **135 ms** (p50). At 200, every endpoint takes several seconds, yet the app VM is mostly idle: gunicorn used 40–65% and Postgres 25–70% of the 400% CPU available, memory stayed around 150 MB per container, and individual queries take 2–20 ms. Requests are waiting rather than computing: 200 users share 8 gunicorn request slots, and a slot is held much longer than its CPU and query time explain. Finding that wait is the next step (see below).
+
+### Celery worker throughput
+
+Jobs were queued directly, then timed until every one finished.
+
+| Job type | 1 worker process | 4 worker processes |
+| --- | --- | --- |
+| Single sample | 1,025 jobs/min | 1,046 jobs/min |
+| CSV batch, 100 samples per job | 61 jobs/min (≈6,100 samples/min) | 69 jobs/min (≈6,900 samples/min) |
+
+A single-sample job finishes in about 50 ms. Batching is about 6× more efficient per sample, because the model scores all rows of a CSV in one vectorized call. Adding worker processes barely helps either job type, so more processes aren't the next lever.
+
+On the API side, submitting a single sample takes **284 ms** (p50). Uploading a 100-sample CSV takes **3.8 s**, because the API parses and resamples the file before queueing it.
+
+---
+
 ## Deployment
 
 The live demo runs on a **GCP VPS**.
@@ -270,7 +314,8 @@ A scheduled GitHub Action ([`keep_alive.yml`](.github/workflows/keep_alive.yml))
 - **Dashboard average SOM covers single-sample jobs only.** Batch (CSV) jobs store a list of values per job and aren't included in the average yet.
 - **The farm list has an N+1 query:** one query per farm for its nested fields. `prefetch_related("fields")` would fix it.
 - **The prediction list sorts all of an organization's jobs to show one page.** A composite index on `(organization_id, created_at)` would make page 1 read only 20 rows.
-- **Load testing is planned.** It will use k6 against a production-sized dataset, with before/after numbers for one targeted query optimization.
+- **Latency at 200 concurrent users is waiting, not CPU** (see [load testing](#performance-and-load-testing)). Next: profile one request under load, reuse database connections (`CONN_MAX_AGE`; Django currently opens one per request), and tune the gunicorn worker count.
+- **CSV uploads are resampled inside the request** (about 3.8 s for 100 samples). Moving that step into the Celery task would let the upload return immediately.
 
 ---
 

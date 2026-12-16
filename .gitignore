@@ -72,4 +72,4 @@ htmlcov/
 
 # Trained ML model, mounted into the containers in production
 ml_models/
-lt-results/**/*.json
+loadtest/results/**/*.json

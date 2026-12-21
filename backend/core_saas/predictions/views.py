@@ -3,10 +3,8 @@ import logging
 import numpy as np
 import pandas as pd
 from django.db import transaction
-from django.db.models import Avg, CharField, Count, FloatField, Func, Q
-from django.db.models.fields.json import KeyTextTransform, KeyTransform
-from django.db.models.functions import Cast
-from django.db.models.lookups import Exact
+from django.db.models import Count, FloatField, IntegerField, Q, Sum
+from django.db.models.expressions import RawSQL
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import mixins, serializers, status, viewsets
@@ -29,16 +27,27 @@ logger = logging.getLogger(__name__)
 # Standard 2,380 expected wavelengths across the spectral band (e.g. 3999.053 - 600.0723 cm⁻¹ / nm)
 EXPECTED_WAVELENGTHS = np.linspace(3999.053, 600.0723, 2380)
 
-class JSONBTypeOf(Func):
-    """Postgres jsonb_typeof(): 'number', 'array', 'string', ..."""
-
-    function = "jsonb_typeof"
-    output_field = CharField()
-
 
 # A single-sample job stores "SOM": 2.4, a batch (CSV) job stores "SOM": [2.4, 3.1, ...].
-# Only numbers can be cast to float, so the dashboard average must skip the lists.
-SOM_IS_NUMBER = Exact(JSONBTypeOf(KeyTransform("SOM", "predicted_properties")), "number")
+# For the dashboard average, each job contributes the sum of its SOM values and how many there are,
+# so a 100-sample CSV counts as 100 samples, not as one. Jobs without a result contribute nothing (NULL).
+_SOM = """("predictions_soilanalysisjob"."predicted_properties" -> 'SOM')"""
+SOM_SUM = RawSQL(
+    f"""CASE jsonb_typeof({_SOM})
+        WHEN 'number' THEN ({_SOM})::text::float
+        WHEN 'array' THEN (SELECT SUM(v::float) FROM jsonb_array_elements_text({_SOM}) AS v)
+    END""",
+    [],
+    output_field=FloatField(),
+)
+SOM_COUNT = RawSQL(
+    f"""CASE jsonb_typeof({_SOM})
+        WHEN 'number' THEN 1
+        WHEN 'array' THEN jsonb_array_length({_SOM})
+    END""",
+    [],
+    output_field=IntegerField(),
+)
 
 
 def process_and_standardize_spectra(request_data, spectra_file=None):
@@ -228,20 +237,21 @@ class DashboardAnalyticsView(APIView):
         # (COUNT(*) FILTER (WHERE ...)) as it goes. The old version ran four queries,
         # and each one read every job the organization ever had.
         month_start = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-        som = Cast(KeyTextTransform("SOM", "predicted_properties"), output_field=FloatField())
         statuses = SoilAnalysisJob.Status.values
 
         stats = SoilAnalysisJob.objects.filter(organization=org).aggregate(
             total=Count("id"),
             # A range instead of created_at__month/__year: same rows, and it matches how the quota counts the month
             this_month=Count("id", filter=Q(created_at__gte=month_start)),
-            average_som=Avg(som, filter=SOM_IS_NUMBER),
+            som_sum=Sum(SOM_SUM),
+            som_count=Sum(SOM_COUNT),
             **{f"status_{s}": Count("id", filter=Q(status=s)) for s in statuses},
         )
         payload = {
             "total_samples_all_time": stats["total"],
             "total_samples_this_month": stats["this_month"],
-            "average_som": round(stats["average_som"], 2) if stats["average_som"] else 0.0,
+            # Averaged over samples, so batch (CSV) jobs count once per row
+            "average_som": round(stats["som_sum"] / stats["som_count"], 2) if stats["som_count"] else 0.0,
             "jobs_by_status": [
                 {"status": s, "total": stats[f"status_{s}"]} for s in statuses if stats[f"status_{s}"]
             ],

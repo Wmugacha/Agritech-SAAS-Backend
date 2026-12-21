@@ -325,8 +325,9 @@ class TestDashboard:
         assert response.data["total_samples_all_time"] == 1
         assert response.data["average_som"] == 4.0
 
-    def test_batch_jobs_do_not_break_the_average(self, client_for, org, owner):
-        # A CSV upload stores one SOM value per row as a list; casting that list to a float crashed the dashboard
+    def test_batch_jobs_count_once_per_sample_in_the_average(self, client_for, org, owner):
+        # A CSV upload stores one SOM value per row as a list. Each row is a sample, so it
+        # counts in the average: (2.0 + 1.0 + 9.0) / 3 samples = 4.0
         SoilAnalysisJob.objects.create(organization=org, status="SUCCESS", predicted_properties={"SOM": 2.0})
         SoilAnalysisJob.objects.create(
             organization=org, status="SUCCESS", predicted_properties={"SOM": [1.0, 9.0], "sample_count": 2}
@@ -336,7 +337,16 @@ class TestDashboard:
 
         assert response.status_code == 200
         assert response.data["total_samples_all_time"] == 2
-        assert response.data["average_som"] == 2.0
+        assert response.data["average_som"] == 4.0
+
+    def test_jobs_without_a_result_do_not_affect_the_average(self, client_for, org, owner):
+        SoilAnalysisJob.objects.create(organization=org, status="SUCCESS", predicted_properties={"SOM": 3.0})
+        SoilAnalysisJob.objects.create(organization=org, status="PENDING")
+        SoilAnalysisJob.objects.create(organization=org, status="FAILED", predicted_properties={})
+
+        response = client_for(owner).get(DASHBOARD_URL)
+
+        assert response.data["average_som"] == 3.0
 
     def test_this_month_excludes_older_jobs(self, client_for, org, owner):
         SoilAnalysisJob.objects.create(organization=org, status="SUCCESS", predicted_properties={"SOM": 2.0})
@@ -355,7 +365,7 @@ class TestDashboard:
             SoilAnalysisJob.objects.create(organization=org, status=status)
         client = client_for(owner)
 
-        # 2 membership lookups (organization and role)  1 aggregate over the jobs.
+        # 2 membership lookups (organization and role) + 1 aggregate over the jobs.
         # The old version ran 4 queries over the jobs table, each reading every row.
         with django_assert_num_queries(3):
             response = client.get(DASHBOARD_URL)

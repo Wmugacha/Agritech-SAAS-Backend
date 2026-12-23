@@ -27,7 +27,9 @@ class FarmViewSet(RoleBasedPermissionsMixin, viewsets.ModelViewSet):
         if not org:
             return Farm.objects.none()
 
-        base_qs = Farm.objects.filter(organization=org).order_by("-created_at")
+        # prefetch_related loads every listed farm's fields in one extra query,
+        # instead of one query per farm when the serializer nests them
+        base_qs = Farm.objects.filter(organization=org).order_by("-created_at").prefetch_related("fields")
 
         # 2. Logic: Who gets to see what?
         

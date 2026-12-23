@@ -1,4 +1,6 @@
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 
 from farms.models import CropSeason, Farm, FarmActivity, Field
 from organizations.models import Membership
@@ -52,6 +54,22 @@ class TestFarms:
         assert response.status_code == 200
         assert response.data["count"] == 1
         assert ids(response) == {str(farm.id)}
+
+    def test_list_query_count_does_not_grow_with_farms(self, client_for, org, owner):
+        def queries_for_list(n_farms):
+            for i in range(n_farms):
+                farm = Farm.objects.create(organization=org, owner=owner, name=f"Farm {i}", location="Nakuru")
+                Field.objects.create(farm=farm, name="Block A", crop_type="MAIZE", area_hectares=5)
+            with CaptureQueriesContext(connection) as ctx:
+                response = client_for(owner).get(FARMS_URL)
+            assert response.status_code == 200
+            return len(ctx.captured_queries)
+
+        one_farm = queries_for_list(1)
+        six_farms = queries_for_list(5)
+
+        # Without prefetch_related this grew by one query per farm (N+1)
+        assert six_farms == one_farm
 
     def test_user_cannot_see_other_org_farms(self, client_for, farm, other_org, make_member):
         outsider = make_member(other_org, Membership.OWNER)

@@ -52,5 +52,13 @@ class SoilAnalysisJob(models.Model):
     # To track if this job counted towards the client quota
     is_billable = models.BooleanField(default=True)
 
+    class Meta:
+        indexes = [
+            # The job list shows an organization's newest jobs first. With this index Postgres
+            # reads just the first page of rows in order, instead of sorting all of the org's jobs.
+            # It also serves the "this month" filters on the dashboard and the quota check.
+            models.Index(fields=["organization", "-created_at"], name="job_org_created_idx"),
+        ]
+
     def __str__(self):
         return f"Job {self.id} - {self.status}"

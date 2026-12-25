@@ -122,7 +122,12 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 DATABASES = {
     'default': dj_database_url.config(
-        default=os.environ.get('DATABASE_URL')
+        default=os.environ.get('DATABASE_URL'),
+        # Keep each worker thread's database connection open between requests (seconds) instead of
+        # opening a new one for every request. 0 restores the old behaviour.
+        conn_max_age=int(os.environ.get('DB_CONN_MAX_AGE', '60')),
+        # Check a kept connection still works before reusing it (e.g. after a database restart)
+        conn_health_checks=True,
     )
 }
 

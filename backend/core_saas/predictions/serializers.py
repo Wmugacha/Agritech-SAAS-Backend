@@ -39,7 +39,9 @@ class SoilAnalysisJobSerializer(serializers.ModelSerializer):
     is_billable = serializers.ReadOnlyField()
 
     spectra_file = serializers.FileField(required=False, allow_null=True)
-    spectra = serializers.JSONField(required=False, allow_null=True)
+    # Input only. A 100-sample CSV becomes 238,000 numbers (about 2 MB of JSON), and sending that
+    # back in every response made uploads slow for no benefit: the client already has the data.
+    spectra = serializers.JSONField(required=False, allow_null=True, write_only=True)
 
     class Meta:
         model = SoilAnalysisJob

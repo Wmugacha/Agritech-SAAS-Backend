@@ -144,6 +144,20 @@ class TestSubmitPrediction:
         job = SoilAnalysisJob.objects.get(id=response.data["id"])
         # SOM (the lab answer) is dropped and both rows are resampled
         assert np.array(job.spectra).shape == (2, N_FEATURES)
+    
+    def test_response_does_not_echo_the_spectra(self, client_for, owner, enqueue):
+        # The spectra are stored for the worker, but sending them back made a 100-row CSV
+        # upload return about 2 MB of JSON
+        header = ",".join(f"{w:.3f}" for w in np.linspace(3999.053, 600.0723, N_FEATURES))
+        rows = "\n".join(",".join(["0.45"] * N_FEATURES) for _ in range(3))
+        upload = csv_upload(f"{header}\n{rows}\n")
+
+        response = client_for(owner).post(PREDICT_URL, {"spectra_file": upload}, format="multipart")
+
+        assert response.status_code == 201
+        assert "spectra" not in response.data
+        job = SoilAnalysisJob.objects.get(id=response.data["id"])
+        assert np.array(job.spectra).shape == (3, N_FEATURES)
 
     def test_headerless_csv_keeps_its_only_row(self, client_for, owner, enqueue):
         # The old day 12 script wrote one row and no header
